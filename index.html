@@ -403,6 +403,40 @@ function copyReport() {
   });
 }
 
+/* ── Robust Claude API call ── */
+async function callClaude(userPrompt, maxTokens) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: maxTokens,
+      messages: [{ role: 'user', content: userPrompt }]
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e.error?.message || `API error ${res.status}`);
+  }
+  const data = await res.json();
+  return (data.content || []).map(c => c.text || '').join('').trim();
+}
+
+/* ── Parse JSON safely, stripping fences + trailing commas ── */
+function parseJSON(raw) {
+  raw = raw.replace(/^```(?:json)?\s*/im, '').replace(/```\s*$/m, '').trim();
+  const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
+  if (s === -1 || e <= s) throw new Error('No JSON object found in response');
+  raw = raw.slice(s, e + 1).replace(/,\s*([}\]])/g, '$1');
+  return JSON.parse(raw);
+}
+
+/* ── Update loading status text ── */
+function setLoadingText(loadEl, msg) {
+  const t = loadEl.querySelector('.ltxt');
+  if (t) t.textContent = msg;
+}
+
 async function analyzeIncident() {
   if (isAnalyzing) return;
   const input = document.getElementById('incidentInput').value.trim();
@@ -427,7 +461,7 @@ async function analyzeIncident() {
   um.innerHTML = `<div class="msg-user-b">${escHtml(input)}${iocLine ? '\n\n' + iocLine : ''}</div>`;
   chatArea.appendChild(um);
 
-  // Loading
+  // Loading indicator
   const loadEl = document.createElement('div');
   loadEl.className = 'msg-ai loading-state';
   loadEl.innerHTML = `<div class="lring"></div><div class="ltxt">ANALYZING THREAT VECTORS...</div>`;
@@ -435,67 +469,82 @@ async function analyzeIncident() {
   chatArea.scrollTop = chatArea.scrollHeight;
   addTimeline('Incident submitted for AI analysis');
 
-  // Prompt — keep it tight and instruct NO newlines in report field
   const today = new Date().toISOString().split('T')[0];
-  const iocCtx = [ip && `IP/Domain: ${ip}`, hash && `Hash: ${hash}`, user && `User/Host: ${user}`].filter(Boolean).join(', ');
-
-  const prompt = `You are SecureX, expert SOC AI analyst. Analyze this security incident and respond ONLY with minified valid JSON (no markdown, no newlines inside string values — use \\n for line breaks in the report field).
-
-INCIDENT: ${input}
-${iocCtx ? 'IOCs: ' + iocCtx : ''}
-TYPE: ${currentType || 'Security Incident'}
-SEVERITY: ${currentSev}
-DATE: ${today}
-
-Return this exact JSON structure:
-{"threat_score":85,"threat_level":"HIGH","executive_summary":"2-3 sentence summary here","investigation_steps":[{"step":1,"title":"Step title","description":"What to do","priority":"URGENT","command":"optional cmd"}],"tools":[{"name":"VirusTotal","category":"Threat Intel","purpose":"IOC reputation lookup","url":"https://virustotal.com"}],"ioc_analysis":[{"type":"IP","value":"1.2.3.4","risk":"HIGH","action":"Block at firewall"}],"mitre_techniques":["T1566.001: Spearphishing Attachment","T1059: Command Scripting"],"checklist":["Isolate affected endpoints","Preserve forensic evidence","Block IOCs at firewall"],"containment_actions":["Disconnect host from network","Reset compromised credentials"],"report":"SECUREX INCIDENT REPORT\\n========================\\nDate: ${today}\\nSeverity: ${currentSev}\\nCreated by: Dheena\\n\\nEXECUTIVE SUMMARY\\n<summary>\\n\\nTHREAT ANALYSIS\\n<analysis>\\n\\nFINDINGS\\n<findings>\\n\\nRECOMMENDATIONS\\n<recommendations>\\n\\nCONTAINMENT ACTIONS\\n<actions>"}
-
-Rules:
-- investigation_steps: exactly 6 steps
-- tools: exactly 8 tools with real URLs
-- ioc_analysis: 3-5 items based on the incident
-- checklist: 6-8 items
-- All string values must be single line (no raw newlines, use \\n)
-- Return ONLY the JSON, nothing else`;
+  const iocCtx = [ip && `IP: ${ip}`, hash && `Hash: ${hash}`, user && `Host: ${user}`].filter(Boolean).join(', ');
+  const context = `INCIDENT: ${input}\n${iocCtx ? 'IOCs: '+iocCtx+'\n' : ''}TYPE: ${currentType||'Security Incident'}\nSEVERITY: ${currentSev}`;
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001', // Haiku = much faster
-        max_tokens: 3000,
-        messages: [{ role: 'user', content: prompt }]
-      })
-    });
+    /* ════════════════════════════════════════
+       CALL 1 — Analysis JSON (no report field)
+       Small, tight, fast — always fits in 2000 tokens
+    ════════════════════════════════════════ */
+    setLoadingText(loadEl, 'STEP 1/2 · THREAT ANALYSIS...');
 
-    if (!res.ok) {
-      const errData = await res.json();
-      throw new Error(errData.error?.message || `API error ${res.status}`);
-    }
+    const analysisPrompt = `You are SecureX SOC AI. Analyze this incident and return ONLY a single-line minified JSON object. No markdown. No explanation. No newlines inside values.
 
-    const data = await res.json();
-    let raw = (data.content || []).map(c => c.text || '').join('').trim();
+${context}
 
-    // Strip any markdown code fences
-    raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+Return exactly this structure (fill in real values):
+{"threat_score":75,"threat_level":"HIGH","executive_summary":"Short 2-sentence summary.","investigation_steps":[{"step":1,"title":"Title","description":"What to do.","priority":"URGENT","command":"cmd here or empty string"},{"step":2,"title":"Title","description":"What to do.","priority":"IMPORTANT","command":""},{"step":3,"title":"Title","description":"What to do.","priority":"IMPORTANT","command":""},{"step":4,"title":"Title","description":"What to do.","priority":"ROUTINE","command":""},{"step":5,"title":"Title","description":"What to do.","priority":"ROUTINE","command":""},{"step":6,"title":"Title","description":"What to do.","priority":"ROUTINE","command":""}],"tools":[{"name":"VirusTotal","category":"Threat Intel","purpose":"Check IP/hash reputation","url":"https://virustotal.com"},{"name":"Shodan","category":"Recon","purpose":"Scan exposed services on IP","url":"https://shodan.io"},{"name":"AbuseIPDB","category":"Threat Intel","purpose":"Report and lookup malicious IPs","url":"https://abuseipdb.com"},{"name":"MXToolbox","category":"Email","purpose":"Email header and domain analysis","url":"https://mxtoolbox.com"},{"name":"Any.run","category":"Sandbox","purpose":"Interactive malware sandbox","url":"https://app.any.run"},{"name":"CyberChef","category":"Forensics","purpose":"Decode/analyse encoded payloads","url":"https://gchq.github.io/CyberChef"},{"name":"Splunk","category":"SIEM","purpose":"Search and correlate log events","url":"https://splunk.com"},{"name":"MITRE ATT&CK","category":"Framework","purpose":"Map techniques and TTPs","url":"https://attack.mitre.org"}],"ioc_analysis":[{"type":"IP","value":"x.x.x.x","risk":"HIGH","action":"Block at perimeter firewall"}],"mitre_techniques":["T1566: Phishing","T1059: Command and Scripting Interpreter"],"checklist":["Isolate affected host from network","Preserve memory and disk image","Block IOCs at firewall and proxy","Reset credentials for affected accounts","Search SIEM for lateral movement","Notify incident response team","Document all findings in ticket"],"containment_actions":["Disconnect affected host immediately","Reset all potentially compromised passwords","Block malicious IPs and domains at firewall"]}
 
-    // Extract JSON object robustly
-    const start = raw.indexOf('{');
-    const end   = raw.lastIndexOf('}');
-    if (start === -1 || end === -1 || end <= start) throw new Error('No valid JSON object found in response');
-    raw = raw.substring(start, end + 1);
+RULES: Keep every string value on one line. No raw newlines. Return ONLY the JSON.`;
 
-    // Fix common JSON issues: trailing commas before } or ]
-    raw = raw.replace(/,\s*([}\]])/g, '$1');
+    const raw1 = await callClaude(analysisPrompt, 2200);
+    const result = parseJSON(raw1);
 
-    let result;
+    /* ════════════════════════════════════════
+       CALL 2 — Incident Report (plain text, no JSON)
+       Separate call = no JSON corruption risk at all
+    ════════════════════════════════════════ */
+    setLoadingText(loadEl, 'STEP 2/2 · GENERATING REPORT...');
+
+    const reportPrompt = `You are SecureX SOC AI. Write a professional SOC incident report as plain text (no JSON, no markdown headers with #).
+
+${context}
+THREAT SCORE: ${result.threat_score}/100
+THREAT LEVEL: ${result.threat_level}
+SUMMARY: ${result.executive_summary}
+
+Write the report in this format:
+SECUREX INCIDENT REPORT
+========================
+Date: ${today}
+Severity: ${currentSev}
+Created by: Dheena | SecureX AI Platform
+
+EXECUTIVE SUMMARY
+[2-3 sentences]
+
+THREAT ANALYSIS
+[Detailed analysis of the incident, what happened, how it happened]
+
+INDICATORS OF COMPROMISE
+[List the IOCs found]
+
+MITRE ATT&CK TECHNIQUES
+[List the relevant techniques]
+
+INVESTIGATION STEPS TAKEN
+[What the analyst should do / has done]
+
+RECOMMENDATIONS
+[3-5 concrete remediation steps]
+
+CONTAINMENT ACTIONS
+[Immediate actions required]
+
+---
+Report generated by SecureX AI | Created by Dheena`;
+
+    let reportText = '';
     try {
-      result = JSON.parse(raw);
-    } catch(parseErr) {
-      // Try to recover: find last valid JSON
-      throw new Error('JSON parse failed: ' + parseErr.message + '. Raw snippet: ' + raw.substring(0, 200));
+      reportText = await callClaude(reportPrompt, 1000);
+    } catch(repErr) {
+      reportText = `SECUREX INCIDENT REPORT\n========================\nDate: ${today}\nSeverity: ${currentSev}\nCreated by: Dheena\n\nEXECUTIVE SUMMARY\n${result.executive_summary}\n\n[Full report generation failed - use analysis data above]`;
     }
+
+    result.report = reportText;
+    lastReportText = reportText;
 
     loadEl.remove();
     renderResults(result, chatArea);
@@ -506,12 +555,13 @@ Rules:
     loadEl.remove();
     const errEl = document.createElement('div');
     errEl.className = 'msg-ai';
-    errEl.innerHTML = `<div style="background:rgba(255,60,90,0.08);border:1px solid rgba(255,60,90,0.3);border-radius:9px;padding:14px;color:var(--accent3);font-family:'Share Tech Mono',monospace;font-size:11px;line-height:1.6;">
-      ⚠ ANALYSIS ERROR<br>${escHtml(err.message)}<br><br>
-      <span style="color:var(--text3);">Please retry. If the issue persists, try shortening your incident description.</span>
+    errEl.innerHTML = `<div style="background:rgba(255,60,90,0.08);border:1px solid rgba(255,60,90,0.3);border-radius:9px;padding:16px;color:var(--accent3);font-family:'Share Tech Mono',monospace;font-size:11px;line-height:1.8;">
+      ⚠ ANALYSIS ERROR<br><br>
+      <span style="color:var(--text2);">${escHtml(err.message)}</span><br><br>
+      <span style="color:var(--text3);">Check your API connection and try again.</span>
     </div>`;
     chatArea.appendChild(errEl);
-    addTimeline('Analysis failed: ' + err.message.substring(0, 60));
+    addTimeline('Error: ' + err.message.slice(0, 80));
   }
 
   isAnalyzing = false;
@@ -529,7 +579,7 @@ function renderResults(r, chatArea) {
   div.className = 'msg-ai';
 
   // Store report safely
-  lastReportText = (r.report || 'Report not generated.').replace(/\\n/g, '\n');
+  lastReportText = r.report || 'Report not generated.';
 
   const stepsHtml = (r.investigation_steps || []).map(s => `
     <div class="stepitem">
