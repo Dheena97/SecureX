@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureX — AI-Powered SOC Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#020509;--bg2:#060d14;--bg3:#0a1520;
+    --border:#0d2e4a;--border2:#0f4060;
+    --accent:#00d4ff;--accent2:#00ff88;--accent3:#ff3c5a;--accent4:#f59e0b;
+    --text:#c8e8f8;--text2:#6b9bb8;--text3:#3d6478;
+    --glow:rgba(0,212,255,0.15);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);pointer-events:none;z-index:999;}
+  body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .app{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr;min-height:100vh;}
+
+  /* HEADER */
+  header{background:linear-gradient(180deg,rgba(0,212,255,0.07) 0%,transparent 100%);border-bottom:1px solid var(--border2);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:34px;height:34px;border:2px solid var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px var(--glow),inset 0 0 16px var(--glow);animation:pulse 3s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 16px var(--glow),inset 0 0 16px var(--glow);}50%{box-shadow:0 0 32px rgba(0,212,255,0.3),inset 0 0 24px rgba(0,212,255,0.2);}}
+  .logo-icon svg{color:var(--accent);}
+  .logo-text{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--accent);letter-spacing:3px;text-shadow:0 0 20px var(--accent);}
+  .logo-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:2px;}
+  .logo-credit{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--accent2);opacity:0.7;letter-spacing:1px;}
+  .header-right{display:flex;align-items:center;gap:16px;}
+  .status-dot-wrap{display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--accent2);}
+  .sdot{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 8px var(--accent2);animation:blink 2s ease-in-out infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+  .htl{font-family:'Share Tech Mono',monospace;font-size:10px;padding:3px 10px;border:1px solid var(--border2);border-radius:4px;color:var(--text2);letter-spacing:1px;}
+  .ai-badge-hdr{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);padding:3px 8px;border:1px solid var(--border);border-radius:4px;background:var(--bg3);}
+
+  /* MAIN */
+  .main{display:grid;grid-template-columns:260px 1fr 300px;height:calc(100vh - 60px);}
+
+  /* SIDEBAR */
+  .sidebar{border-right:1px solid var(--border);background:var(--bg2);display:flex;flex-direction:column;overflow-y:auto;}
+  .sidebar::-webkit-scrollbar{width:3px;}.sidebar::-webkit-scrollbar-thumb{background:var(--border);}
+  .ss{padding:16px 14px;border-bottom:1px solid var(--border);}
+  .sl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:3px;margin-bottom:10px;}
+  .itg{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .ib{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px 6px;cursor:pointer;text-align:center;transition:all 0.2s;color:var(--text2);font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;}
+  .ib:hover,.ib.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.06);box-shadow:0 0 10px rgba(0,212,255,0.08);}
+  .ib .ic{font-size:16px;display:block;margin-bottom:3px;}
+  .sevrow{display:flex;gap:5px;}
+  .sevb{flex:1;padding:5px 3px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:9px;text-align:center;transition:all 0.2s;color:var(--text3);}
+  .sevb[data-sev="LOW"].active{border-color:var(--accent2);color:var(--accent2);background:rgba(0,255,136,0.06);}
+  .sevb[data-sev="MED"].active{border-color:var(--accent4);color:var(--accent4);background:rgba(245,158,11,0.06);}
+  .sevb[data-sev="HIGH"].active{border-color:var(--accent3);color:var(--accent3);background:rgba(255,60,90,0.06);}
+  .sevb[data-sev="CRIT"].active{border-color:#ff0040;color:#ff0040;background:rgba(255,0,64,0.08);box-shadow:0 0 10px rgba(255,0,64,0.12);}
+  .ctx-wrap{display:flex;flex-wrap:wrap;gap:5px;}
+  .ctx{padding:3px 8px;border-radius:20px;border:1px solid var(--border2);font-size:10px;font-family:'Share Tech Mono',monospace;color:var(--text2);background:var(--bg3);cursor:pointer;transition:all 0.15s;}
+  .ctx:hover,.ctx.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.06);}
+  .reclist{display:flex;flex-direction:column;gap:5px;}
+  .recitem{padding:7px 9px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all 0.15s;}
+  .recitem:hover{border-color:var(--border2);background:rgba(0,212,255,0.02);}
+  .ri-t{color:var(--text);font-size:11px;font-weight:600;margin-bottom:2px;}
+  .ri-m{color:var(--text3);font-family:'Share Tech Mono',monospace;font-size:9px;}
+  .ribadge{display:inline-block;padding:1px 5px;border-radius:3px;font-size:8px;font-family:'Share Tech Mono',monospace;margin-right:3px;}
+  .ribadge.c{background:rgba(255,0,64,0.2);color:#ff0040;border:1px solid rgba(255,0,64,0.3);}
+  .ribadge.h{background:rgba(255,60,90,0.15);color:var(--accent3);border:1px solid rgba(255,60,90,0.3);}
+  .ribadge.m{background:rgba(245,158,11,0.15);color:var(--accent4);border:1px solid rgba(245,158,11,0.3);}
+
+  /* CENTER */
+  .center{display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+  .inarea{padding:16px 20px;border-bottom:1px solid var(--border);background:var(--bg2);}
+  .inhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .intitle{font-family:'Orbitron',monospace;font-size:11px;color:var(--accent);letter-spacing:2px;font-weight:700;}
+  textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:12px;padding:12px 14px;resize:none;outline:none;transition:border-color 0.2s,box-shadow 0.2s;line-height:1.6;min-height:100px;}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 16px rgba(0,212,255,0.1);}
+  textarea::placeholder{color:var(--text3);}
+  .infooter{display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+  .iocinputs{display:flex;gap:6px;flex:1;margin-right:10px;}
+  .iocinput{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:6px 9px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:10px;outline:none;transition:border-color 0.2s;}
+  .iocinput:focus{border-color:var(--accent);}
+  .iocinput::placeholder{color:var(--text3);}
+  .abtn{background:linear-gradient(135deg,rgba(0,212,255,0.18) 0%,rgba(0,212,255,0.06) 100%);border:1px solid var(--accent);border-radius:8px;padding:9px 22px;color:var(--accent);font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all 0.2s;white-space:nowrap;text-shadow:0 0 10px var(--accent);box-shadow:0 0 18px rgba(0,212,255,0.1);}
+  .abtn:hover{background:linear-gradient(135deg,rgba(0,212,255,0.28) 0%,rgba(0,212,255,0.12) 100%);box-shadow:0 0 28px rgba(0,212,255,0.22);transform:translateY(-1px);}
+  .abtn:active{transform:translateY(0);}
+  .abtn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+  /* CHAT */
+  .chatarea{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:18px;}
+  .chatarea::-webkit-scrollbar{width:4px;}.chatarea::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+  .welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:30px;}
+  .wlogo{width:72px;height:72px;border:2px solid var(--accent);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:0 0 36px var(--glow),inset 0 0 36px var(--glow);animation:pulse 3s ease-in-out infinite;}
+  .wtitle{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;color:var(--accent);letter-spacing:4px;text-shadow:0 0 26px var(--accent);}
+  .wdesc{color:var(--text2);font-size:13px;max-width:380px;line-height:1.7;}
+  .wcredit{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+  .qps{display:flex;flex-direction:column;gap:7px;width:100%;max-width:480px;}
+  .qpb{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:9px 14px;cursor:pointer;text-align:left;color:var(--text2);font-size:12px;transition:all 0.2s;font-family:'Rajdhani',sans-serif;font-weight:500;}
+  .qpb:hover{border-color:var(--accent);color:var(--text);background:rgba(0,212,255,0.04);}
+  .msg-user{display:flex;justify-content:flex-end;}
+  .msg-user-b{background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);border-radius:12px 12px 2px 12px;padding:10px 14px;max-width:80%;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text);line-height:1.6;white-space:pre-wrap;}
+  .msg-ai{display:flex;flex-direction:column;gap:10px;}
+  .aihdr{display:flex;align-items:center;gap:8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+  .aibadge{background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);border-radius:4px;padding:2px 7px;color:var(--accent);font-size:9px;letter-spacing:1px;}
+  .rcards{display:flex;flex-direction:column;gap:10px;}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color 0.2s;}
+  .card:hover{border-color:var(--border2);}
+  .cardhdr{display:flex;align-items:center;gap:9px;padding:10px 14px;background:rgba(0,0,0,0.2);border-bottom:1px solid var(--border);cursor:pointer;user-select:none;}
+  .cardico{font-size:14px;}
+  .cardtitle{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:2px;flex:1;}
+  .cardtitle.cy{color:var(--accent);}.cardtitle.gn{color:var(--accent2);}.cardtitle.rd{color:var(--accent3);}.cardtitle.am{color:var(--accent4);}.cardtitle.pu{color:#b388ff;}
+  .cardchev{color:var(--text3);transition:transform 0.2s;font-size:10px;}
+  .cardchev.open{transform:rotate(180deg);}
+  .cardbody{padding:14px;display:none;}
+  .cardbody.open{display:block;}
+  .stepslist{display:flex;flex-direction:column;gap:8px;}
+  .stepitem{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;background:var(--bg3);border-radius:7px;border:1px solid var(--border);}
+  .stepnum{width:22px;height:22px;border-radius:50%;border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:9px;color:var(--accent);flex-shrink:0;box-shadow:0 0 8px rgba(0,212,255,0.18);}
+  .stepcontent{flex:1;}
+  .steptitle{font-weight:700;color:var(--text);margin-bottom:2px;font-size:12px;}
+  .stepdesc{color:var(--text2);font-size:11px;line-height:1.5;}
+  .stepcmd{margin-top:5px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:5px 9px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--accent2);}
+  .steptag{display:inline-block;padding:1px 5px;border-radius:3px;font-size:9px;font-family:'Share Tech Mono',monospace;margin-top:4px;border:1px solid;}
+  .steptag.urgent{color:var(--accent3);border-color:rgba(255,60,90,0.3);background:rgba(255,60,90,0.08);}
+  .steptag.important{color:var(--accent4);border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.08);}
+  .steptag.routine{color:var(--accent2);border-color:rgba(0,255,136,0.3);background:rgba(0,255,136,0.08);}
+  .toolsgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+  .toolcard{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:9px 11px;transition:all 0.15s;}
+  .toolcard:hover{border-color:var(--border2);}
+  .toolname{font-weight:700;color:var(--text);font-size:12px;margin-bottom:1px;}
+  .toolcat{font-size:9px;color:var(--accent2);font-family:'Share Tech Mono',monospace;margin-bottom:3px;}
+  .tooldesc{font-size:10px;color:var(--text2);line-height:1.4;}
+  .toollink{font-size:9px;color:var(--accent);text-decoration:none;font-family:'Share Tech Mono',monospace;margin-top:3px;display:block;}
+  .toollink:hover{text-decoration:underline;}
+  .ioctable{width:100%;border-collapse:collapse;font-family:'Share Tech Mono',monospace;font-size:10px;}
+  .ioctable th{text-align:left;color:var(--text3);padding:5px 8px;border-bottom:1px solid var(--border);letter-spacing:1px;font-size:9px;}
+  .ioctable td{padding:7px 8px;border-bottom:1px solid rgba(13,46,74,0.4);color:var(--text2);}
+  .ioctable tr:last-child td{border-bottom:none;}
+  .iocval{color:var(--accent4);}
+  .iocrisk{font-size:9px;padding:1px 5px;border-radius:3px;}
+  .iocrisk.h{color:var(--accent3);background:rgba(255,60,90,0.1);}
+  .iocrisk.m{color:var(--accent4);background:rgba(245,158,11,0.1);}
+  .repprev{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:14px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text2);line-height:1.8;white-space:pre-wrap;max-height:260px;overflow-y:auto;}
+  .repprev::-webkit-scrollbar{width:3px;}.repprev::-webkit-scrollbar-thumb{background:var(--border2);}
+  .repacts{display:flex;gap:7px;margin-top:8px;}
+  .repbtn{padding:6px 12px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:11px;cursor:pointer;transition:all 0.15s;font-family:'Rajdhani',sans-serif;font-weight:600;}
+  .repbtn:hover{border-color:var(--accent);color:var(--accent);}
+  .repbtn.pri{border-color:var(--accent2);color:var(--accent2);background:rgba(0,255,136,0.05);}
+  .repbtn.pri:hover{background:rgba(0,255,136,0.1);}
+  .loading-state{display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px;}
+  .lring{width:52px;height:52px;border:2px solid var(--border);border-top:2px solid var(--accent);border-radius:50%;animation:spin 0.9s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .ltxt{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:2px;animation:blink 1.4s ease-in-out infinite;}
+  .sumbox{background:var(--bg2);border:1px solid var(--border2);border-radius:9px;padding:14px;border-left:3px solid var(--accent);}
+  .sumlabel{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);margin-bottom:6px;letter-spacing:2px;}
+  .sumtext{color:var(--text);font-size:12px;line-height:1.7;}
+
+  /* RIGHT */
+  .rpanel{border-left:1px solid var(--border);background:var(--bg2);overflow-y:auto;display:flex;flex-direction:column;}
+  .rpanel::-webkit-scrollbar{width:3px;}.rpanel::-webkit-scrollbar-thumb{background:var(--border);}
+  .psec{padding:14px;border-bottom:1px solid var(--border);}
+  .ptitle{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:3px;margin-bottom:10px;}
+  .tmeter{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;}
+  .tscore{font-family:'Orbitron',monospace;font-size:44px;font-weight:900;line-height:1;margin-bottom:3px;}
+  .tscore.low{color:var(--accent2);text-shadow:0 0 24px var(--accent2);}
+  .tscore.med{color:var(--accent4);text-shadow:0 0 24px var(--accent4);}
+  .tscore.high{color:var(--accent3);text-shadow:0 0 24px var(--accent3);}
+  .tscore.crit{color:#ff0040;text-shadow:0 0 36px #ff0040;animation:throb 1s ease-in-out infinite;}
+  @keyframes throb{0%,100%{text-shadow:0 0 36px #ff0040;}50%{text-shadow:0 0 72px #ff0040,0 0 100px rgba(255,0,64,0.4);}}
+  .tlabel{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:2px;}
+  .mbar-bg{height:4px;background:var(--bg);border-radius:2px;margin:8px 0;overflow:hidden;}
+  .mbar{height:100%;border-radius:2px;transition:width 0.6s ease;}
+  .mitregrid{display:flex;flex-wrap:wrap;gap:4px;}
+  .mitretag{padding:2px 7px;border-radius:4px;font-size:9px;font-family:'Share Tech Mono',monospace;border:1px solid rgba(179,136,255,0.3);background:rgba(179,136,255,0.06);color:#b388ff;cursor:pointer;transition:all 0.15s;}
+  .mitretag:hover{background:rgba(179,136,255,0.15);}
+  .checklist{display:flex;flex-direction:column;gap:5px;}
+  .chkitem{display:flex;align-items:flex-start;gap:7px;font-size:11px;color:var(--text2);padding:6px 9px;background:var(--bg3);border-radius:6px;border:1px solid var(--border);cursor:pointer;transition:all 0.15s;}
+  .chkitem:hover{border-color:var(--border2);}
+  .chkitem.done{opacity:0.55;}
+  .chkitem.done .chktxt{text-decoration:line-through;color:var(--text3);}
+  .chkbox{width:13px;height:13px;border:1px solid var(--border2);border-radius:3px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;font-size:9px;}
+  .chkitem.done .chkbox{background:var(--accent2);border-color:var(--accent2);color:var(--bg);}
+  .chktxt{flex:1;line-height:1.4;}
+  .timeline{display:flex;flex-direction:column;gap:0;}
+  .tlitem{display:flex;gap:9px;padding-bottom:10px;position:relative;}
+  .tlitem::before{content:'';position:absolute;left:4px;top:13px;bottom:0;width:1px;background:var(--border);}
+  .tlitem:last-child::before{display:none;}
+  .tldot{width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);flex-shrink:0;margin-top:2px;background:var(--bg);box-shadow:0 0 7px rgba(0,212,255,0.3);}
+  .tlcnt{flex:1;}
+  .tltime{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);margin-bottom:1px;}
+  .tltxt{font-size:11px;color:var(--text2);line-height:1.4;}
+  .emptymsg{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">SecureX</div>
+        <div class="logo-sub">AI-POWERED SOC INTELLIGENCE PLATFORM</div>
+        <div class="logo-credit">Created by Dheena ⚡ Powered by AI</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-dot-wrap"><div class="sdot"></div>AI ENGINE ONLINE</div>
+      <div class="htl" id="headerThreatLevel">THREAT LEVEL: MONITORING</div>
+      <div class="ai-badge-hdr">⚡ CLAUDE AI</div>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="ss">
+        <div class="sl">Incident Type</div>
+        <div class="itg">
+          <button class="ib" onclick="setType(this,'Phishing Attack')"><span class="ic">🎣</span>Phishing</button>
+          <button class="ib" onclick="setType(this,'Ransomware Infection')"><span class="ic">🔒</span>Ransomware</button>
+          <button class="ib" onclick="setType(this,'Data Exfiltration')"><span class="ic">📤</span>Data Exfil</button>
+          <button class="ib" onclick="setType(this,'Malware Detected')"><span class="ic">🦠</span>Malware</button>
+          <button class="ib" onclick="setType(this,'Brute Force Attack')"><span class="ic">🔨</span>Brute Force</button>
+          <button class="ib" onclick="setType(this,'Insider Threat')"><span class="ic">👤</span>Insider</button>
+          <button class="ib" onclick="setType(this,'DDoS Attack')"><span class="ic">💥</span>DDoS</button>
+          <button class="ib" onclick="setType(this,'APT Activity')"><span class="ic">🕵️</span>APT</button>
+        </div>
+      </div>
+      <div class="ss">
+        <div class="sl">Severity</div>
+        <div class="sevrow">
+          <button class="sevb" data-sev="LOW" onclick="setSev(this)">LOW</button>
+          <button class="sevb" data-sev="MED" onclick="setSev(this)">MED</button>
+          <button class="sevb active" data-sev="HIGH" onclick="setSev(this)">HIGH</button>
+          <button class="sevb" data-sev="CRIT" onclick="setSev(this)">CRIT</button>
+        </div>
+      </div>
+      <div class="ss">
+        <div class="sl">Context Tags</div>
+        <div class="ctx-wrap">
+          <span class="ctx" onclick="this.classList.toggle('active')">Windows</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">Linux</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">AWS Cloud</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">Active Directory</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">Email</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">Endpoint</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">Network</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">Web App</span>
+          <span class="ctx" onclick="this.classList.toggle('active')">SIEM Alert</span>
+        </div>
+      </div>
+      <div class="ss" style="flex:1;">
+        <div class="sl">Recent Incidents</div>
+        <div class="reclist">
+          <div class="recitem" onclick="loadRecent('Suspicious PowerShell execution detected on WKSTN-042. LOLBins activity with encoded commands observed.')">
+            <div class="ri-t">PowerShell LOLBin Activity</div>
+            <div class="ri-m"><span class="ribadge h">HIGH</span>2h ago · Endpoint</div>
+          </div>
+          <div class="recitem" onclick="loadRecent('Multiple failed RDP login attempts from IP 45.142.212.100 targeting domain admin accounts.')">
+            <div class="ri-t">RDP Brute Force Campaign</div>
+            <div class="ri-m"><span class="ribadge m">MED</span>5h ago · Network</div>
+          </div>
+          <div class="recitem" onclick="loadRecent('C2 beaconing detected to domain fast-flux.xyz every 60 seconds. Possible Cobalt Strike activity.')">
+            <div class="ri-t">C2 Beacon Detected</div>
+            <div class="ri-m"><span class="ribadge c">CRIT</span>1d ago · Network</div>
+          </div>
+          <div class="recitem" onclick="loadRecent('Mass phishing email with malicious macro-enabled .xlsm attachment sent to 230 employees.')">
+            <div class="ri-t">Macro Phishing Wave</div>
+            <div class="ri-m"><span class="ribadge h">HIGH</span>2d ago · Email</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div class="inarea">
+        <div class="inhdr">
+          <div class="intitle">INCIDENT INTELLIGENCE INPUT</div>
+          <div class="ai-badge-hdr">🧠 AI Analysis Engine</div>
+        </div>
+        <textarea id="incidentInput" rows="4" placeholder="Describe the threat or incident in detail...&#10;E.g.: EDR flagged process injection into svchost.exe. Network shows outbound to 185.220.101.45:4444..."></textarea>
+        <div class="infooter">
+          <div class="iocinputs">
+            <input class="iocinput" id="iocIP" placeholder="IP / Domain IOC" />
+            <input class="iocinput" id="iocHash" placeholder="File Hash (MD5/SHA256)" />
+            <input class="iocinput" id="iocUser" placeholder="User / Host affected" />
+          </div>
+          <button class="abtn" id="analyzeBtn" onclick="analyzeIncident()">⚡ ANALYZE</button>
+        </div>
+      </div>
+
+      <div class="chatarea" id="chatArea">
+        <div class="welcome" id="welcomeState">
+          <div class="wlogo">🛡️</div>
+          <div class="wtitle">SecureX</div>
+          <div class="wdesc">AI-Powered SOC Intelligence Platform. Describe a security incident and get step-by-step guidance, tool recommendations, MITRE ATT&CK mapping, and auto-generated reports.</div>
+          <div class="wcredit">Created by Dheena · Powered by Claude AI</div>
+          <div class="qps">
+            <button class="qpb" onclick="quickPrompt('Ransomware encrypted files on multiple endpoints. Ransom note on desktop. Network shares also affected. Shadow copies deleted.')">🔒 Ransomware outbreak on multiple endpoints</button>
+            <button class="qpb" onclick="quickPrompt('EDR alert: Mimikatz detected on domain controller. Possible credential dumping via LSASS memory.')">🔑 Credential dumping on Domain Controller</button>
+            <button class="qpb" onclick="quickPrompt('User clicked phishing link and entered credentials. Suspicious login from Russia detected 10 mins later.')">🎣 Phishing + credential theft detected</button>
+            <button class="qpb" onclick="quickPrompt('Unusual 40GB data transfer to Mega.nz at 3AM by service account. Possible insider threat or exfiltration.')">📤 Suspected data exfiltration event</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="rpanel">
+      <div class="psec">
+        <div class="ptitle">THREAT SCORE</div>
+        <div class="tmeter">
+          <div class="tscore" id="threatScore">--</div>
+          <div class="tlabel" id="threatLabel">AWAITING ANALYSIS</div>
+          <div class="mbar-bg"><div class="mbar" id="meterBar" style="width:0%;background:var(--accent3);"></div></div>
+        </div>
+      </div>
+      <div class="psec">
+        <div class="ptitle">MITRE ATT&CK MAPPING</div>
+        <div class="mitregrid" id="mitreGrid"><span class="emptymsg">Run analysis to map techniques</span></div>
+      </div>
+      <div class="psec">
+        <div class="ptitle">INVESTIGATION CHECKLIST</div>
+        <div class="checklist" id="checklist"><span class="emptymsg">Checklist populates after analysis</span></div>
+      </div>
+      <div class="psec">
+        <div class="ptitle">ACTIVITY TIMELINE</div>
+        <div class="timeline" id="timeline">
+          <div class="tlitem">
+            <div class="tldot" style="border-color:var(--text3);box-shadow:none;"></div>
+            <div class="tlcnt"><div class="tltime">SYSTEM READY</div><div class="tltxt">SecureX AI initialized. Awaiting incident input.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentType = '';
+let currentSev = 'HIGH';
+let isAnalyzing = false;
+// Store last report text safely outside of DOM onclick
+let lastReportText = '';
+
+function setType(btn, type) {
+  document.querySelectorAll('.ib').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentType = type;
+}
+
+function setSev(btn) {
+  document.querySelectorAll('.sevb').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentSev = btn.dataset.sev;
+}
+
+function loadRecent(text) {
+  document.getElementById('incidentInput').value = text;
+}
+
+function quickPrompt(text) {
+  document.getElementById('incidentInput').value = text;
+  analyzeIncident();
+}
+
+function addTimeline(text) {
+  const tl = document.getElementById('timeline');
+  const now = new Date().toLocaleTimeString('en-US', {hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const el = document.createElement('div');
+  el.className = 'tlitem';
+  el.innerHTML = `<div class="tldot"></div><div class="tlcnt"><div class="tltime">${now}</div><div class="tltxt">${text}</div></div>`;
+  tl.insertBefore(el, tl.firstChild);
+}
+
+function toggleCard(hdr) {
+  const body = hdr.nextElementSibling;
+  const chev = hdr.querySelector('.cardchev');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function toggleCheck(item) {
+  item.classList.toggle('done');
+  item.querySelector('.chkbox').innerHTML = item.classList.contains('done') ? '✓' : '';
+}
+
+function downloadReport() {
+  if (!lastReportText) return;
+  const blob = new Blob([lastReportText], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'SecureX_Incident_Report_' + new Date().toISOString().split('T')[0] + '.txt';
+  a.click();
+}
+
+function copyReport() {
+  if (!lastReportText) return;
+  navigator.clipboard.writeText(lastReportText).then(() => {
+    const btn = document.getElementById('copyRepBtn');
+    if (btn) { btn.textContent = '✓ Copied!'; setTimeout(() => btn.textContent = '📋 Copy', 2000); }
+  });
+}
+
+async function analyzeIncident() {
+  if (isAnalyzing) return;
+  const input = document.getElementById('incidentInput').value.trim();
+  if (!input) { alert('Please describe the incident first.'); return; }
+
+  isAnalyzing = true;
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ SCANNING...';
+
+  const ip   = document.getElementById('iocIP').value.trim();
+  const hash = document.getElementById('iocHash').value.trim();
+  const user = document.getElementById('iocUser').value.trim();
+
+  document.getElementById('welcomeState')?.remove();
+  const chatArea = document.getElementById('chatArea');
+
+  // User bubble
+  const um = document.createElement('div');
+  um.className = 'msg-user';
+  const iocLine = [ip && '📡 '+ip, hash && '🔐 '+hash, user && '👤 '+user].filter(Boolean).join(' | ');
+  um.innerHTML = `<div class="msg-user-b">${escHtml(input)}${iocLine ? '\n\n' + iocLine : ''}</div>`;
+  chatArea.appendChild(um);
+
+  // Loading
+  const loadEl = document.createElement('div');
+  loadEl.className = 'msg-ai loading-state';
+  loadEl.innerHTML = `<div class="lring"></div><div class="ltxt">ANALYZING THREAT VECTORS...</div>`;
+  chatArea.appendChild(loadEl);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  addTimeline('Incident submitted for AI analysis');
+
+  // Prompt — keep it tight and instruct NO newlines in report field
+  const today = new Date().toISOString().split('T')[0];
+  const iocCtx = [ip && `IP/Domain: ${ip}`, hash && `Hash: ${hash}`, user && `User/Host: ${user}`].filter(Boolean).join(', ');
+
+  const prompt = `You are SecureX, expert SOC AI analyst. Analyze this security incident and respond ONLY with minified valid JSON (no markdown, no newlines inside string values — use \\n for line breaks in the report field).
+
+INCIDENT: ${input}
+${iocCtx ? 'IOCs: ' + iocCtx : ''}
+TYPE: ${currentType || 'Security Incident'}
+SEVERITY: ${currentSev}
+DATE: ${today}
+
+Return this exact JSON structure:
+{"threat_score":85,"threat_level":"HIGH","executive_summary":"2-3 sentence summary here","investigation_steps":[{"step":1,"title":"Step title","description":"What to do","priority":"URGENT","command":"optional cmd"}],"tools":[{"name":"VirusTotal","category":"Threat Intel","purpose":"IOC reputation lookup","url":"https://virustotal.com"}],"ioc_analysis":[{"type":"IP","value":"1.2.3.4","risk":"HIGH","action":"Block at firewall"}],"mitre_techniques":["T1566.001: Spearphishing Attachment","T1059: Command Scripting"],"checklist":["Isolate affected endpoints","Preserve forensic evidence","Block IOCs at firewall"],"containment_actions":["Disconnect host from network","Reset compromised credentials"],"report":"SECUREX INCIDENT REPORT\\n========================\\nDate: ${today}\\nSeverity: ${currentSev}\\nCreated by: Dheena\\n\\nEXECUTIVE SUMMARY\\n<summary>\\n\\nTHREAT ANALYSIS\\n<analysis>\\n\\nFINDINGS\\n<findings>\\n\\nRECOMMENDATIONS\\n<recommendations>\\n\\nCONTAINMENT ACTIONS\\n<actions>"}
+
+Rules:
+- investigation_steps: exactly 6 steps
+- tools: exactly 8 tools with real URLs
+- ioc_analysis: 3-5 items based on the incident
+- checklist: 6-8 items
+- All string values must be single line (no raw newlines, use \\n)
+- Return ONLY the JSON, nothing else`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001', // Haiku = much faster
+        max_tokens: 3000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    let raw = (data.content || []).map(c => c.text || '').join('').trim();
+
+    // Strip any markdown code fences
+    raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+
+    // Extract JSON object robustly
+    const start = raw.indexOf('{');
+    const end   = raw.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) throw new Error('No valid JSON object found in response');
+    raw = raw.substring(start, end + 1);
+
+    // Fix common JSON issues: trailing commas before } or ]
+    raw = raw.replace(/,\s*([}\]])/g, '$1');
+
+    let result;
+    try {
+      result = JSON.parse(raw);
+    } catch(parseErr) {
+      // Try to recover: find last valid JSON
+      throw new Error('JSON parse failed: ' + parseErr.message + '. Raw snippet: ' + raw.substring(0, 200));
+    }
+
+    loadEl.remove();
+    renderResults(result, chatArea);
+    updateRightPanel(result);
+    addTimeline('Analysis complete — Threat Score: ' + (result.threat_score || '?') + '/100');
+
+  } catch(err) {
+    loadEl.remove();
+    const errEl = document.createElement('div');
+    errEl.className = 'msg-ai';
+    errEl.innerHTML = `<div style="background:rgba(255,60,90,0.08);border:1px solid rgba(255,60,90,0.3);border-radius:9px;padding:14px;color:var(--accent3);font-family:'Share Tech Mono',monospace;font-size:11px;line-height:1.6;">
+      ⚠ ANALYSIS ERROR<br>${escHtml(err.message)}<br><br>
+      <span style="color:var(--text3);">Please retry. If the issue persists, try shortening your incident description.</span>
+    </div>`;
+    chatArea.appendChild(errEl);
+    addTimeline('Analysis failed: ' + err.message.substring(0, 60));
+  }
+
+  isAnalyzing = false;
+  btn.disabled = false;
+  btn.textContent = '⚡ ANALYZE';
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderResults(r, chatArea) {
+  const div = document.createElement('div');
+  div.className = 'msg-ai';
+
+  // Store report safely
+  lastReportText = (r.report || 'Report not generated.').replace(/\\n/g, '\n');
+
+  const stepsHtml = (r.investigation_steps || []).map(s => `
+    <div class="stepitem">
+      <div class="stepnum">${s.step}</div>
+      <div class="stepcontent">
+        <div class="steptitle">${escHtml(s.title||'')}</div>
+        <div class="stepdesc">${escHtml(s.description||'')}</div>
+        ${s.command ? `<div class="stepcmd">${escHtml(s.command)}</div>` : ''}
+        <span class="steptag ${(s.priority||'').toLowerCase() === 'urgent' ? 'urgent' : (s.priority||'').toLowerCase() === 'important' ? 'important' : 'routine'}">${escHtml(s.priority||'ROUTINE')}</span>
+      </div>
+    </div>`).join('');
+
+  const toolsHtml = (r.tools || []).map(t => `
+    <div class="toolcard">
+      <div class="toolname">${escHtml(t.name||'')}</div>
+      <div class="toolcat">${escHtml(t.category||'')}</div>
+      <div class="tooldesc">${escHtml(t.purpose||'')}</div>
+      ${t.url ? `<a class="toollink" href="${escHtml(t.url)}" target="_blank" rel="noopener">→ Open Tool</a>` : ''}
+    </div>`).join('');
+
+  const iocHtml = (r.ioc_analysis || []).length > 0
+    ? `<table class="ioctable"><thead><tr><th>TYPE</th><th>VALUE</th><th>RISK</th><th>ACTION</th></tr></thead><tbody>
+        ${(r.ioc_analysis||[]).map(ioc => {
+          const isHigh = (ioc.risk||'').toLowerCase().match(/high|crit/);
+          return `<tr>
+            <td>${escHtml(ioc.type||'')}</td>
+            <td class="iocval">${escHtml(ioc.value||'')}</td>
+            <td><span class="iocrisk ${isHigh?'h':'m'}">${escHtml(ioc.risk||'')}</span></td>
+            <td style="font-size:9px;">${escHtml(ioc.action||'')}</td>
+          </tr>`;
+        }).join('')}
+      </tbody></table>`
+    : '<span class="emptymsg">No specific IOCs extracted</span>';
+
+  const containHtml = (r.containment_actions||[]).map(a =>
+    `<div style="display:flex;gap:7px;align-items:flex-start;font-size:11px;color:var(--text2);margin-bottom:5px;">
+      <span style="color:var(--accent3);flex-shrink:0;">▸</span>${escHtml(a)}</div>`
+  ).join('');
+
+  div.innerHTML = `
+    <div class="aihdr">
+      <div class="aibadge">🛡️ SecureX AI</div>
+      <span>${new Date().toLocaleTimeString()}</span>
+    </div>
+    <div class="sumbox">
+      <div class="sumlabel">EXECUTIVE SUMMARY</div>
+      <div class="sumtext">${escHtml(r.executive_summary||'')}</div>
+    </div>
+    <div class="rcards">
+      <div class="card">
+        <div class="cardhdr" onclick="toggleCard(this)">
+          <span class="cardico">🔍</span>
+          <span class="cardtitle cy">INVESTIGATION STEPS</span>
+          <span class="cardchev open">▼</span>
+        </div>
+        <div class="cardbody open"><div class="stepslist">${stepsHtml}</div></div>
+      </div>
+      <div class="card">
+        <div class="cardhdr" onclick="toggleCard(this)">
+          <span class="cardico">🛠️</span>
+          <span class="cardtitle gn">THREAT INTEL TOOLS</span>
+          <span class="cardchev">▼</span>
+        </div>
+        <div class="cardbody"><div class="toolsgrid">${toolsHtml}</div></div>
+      </div>
+      <div class="card">
+        <div class="cardhdr" onclick="toggleCard(this)">
+          <span class="cardico">🎯</span>
+          <span class="cardtitle rd">IOC ANALYSIS</span>
+          <span class="cardchev">▼</span>
+        </div>
+        <div class="cardbody">${iocHtml}</div>
+      </div>
+      ${containHtml ? `
+      <div class="card">
+        <div class="cardhdr" onclick="toggleCard(this)">
+          <span class="cardico">🛑</span>
+          <span class="cardtitle am">CONTAINMENT ACTIONS</span>
+          <span class="cardchev">▼</span>
+        </div>
+        <div class="cardbody">${containHtml}</div>
+      </div>` : ''}
+      <div class="card">
+        <div class="cardhdr" onclick="toggleCard(this)">
+          <span class="cardico">📄</span>
+          <span class="cardtitle pu">INCIDENT REPORT</span>
+          <span class="cardchev">▼</span>
+        </div>
+        <div class="cardbody">
+          <div class="repprev" id="reportPreview"></div>
+          <div class="repacts">
+            <button class="repbtn pri" onclick="downloadReport()">⬇ Download .txt</button>
+            <button class="repbtn" id="copyRepBtn" onclick="copyReport()">📋 Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  chatArea.appendChild(div);
+
+  // Set report text safely (not via innerHTML)
+  const rp = div.querySelector('#reportPreview');
+  if (rp) rp.textContent = lastReportText;
+}
+
+function updateRightPanel(r) {
+  const score = parseInt(r.threat_score) || 0;
+  const scoreEl = document.getElementById('threatScore');
+  const barEl   = document.getElementById('meterBar');
+
+  scoreEl.textContent = score;
+  scoreEl.className = 'tscore ' + (score >= 90 ? 'crit' : score >= 70 ? 'high' : score >= 40 ? 'med' : 'low');
+  document.getElementById('threatLabel').textContent = r.threat_level || 'UNKNOWN';
+  document.getElementById('headerThreatLevel').textContent = 'THREAT LEVEL: ' + (r.threat_level || 'UNKNOWN');
+  barEl.style.width = score + '%';
+  barEl.style.background = score >= 90 ? '#ff0040' : score >= 70 ? 'var(--accent3)' : score >= 40 ? 'var(--accent4)' : 'var(--accent2)';
+
+  const mg = document.getElementById('mitreGrid');
+  mg.innerHTML = '';
+  (r.mitre_techniques || []).forEach(t => {
+    const tag = document.createElement('span');
+    tag.className = 'mitretag';
+    tag.textContent = t;
+    const tid = (t.split(':')[0]||'').trim();
+    tag.onclick = () => window.open('https://attack.mitre.org/search/?search=' + encodeURIComponent(tid), '_blank');
+    mg.appendChild(tag);
+  });
+  if (!r.mitre_techniques?.length) mg.innerHTML = '<span class="emptymsg">None mapped</span>';
+
+  const cl = document.getElementById('checklist');
+  cl.innerHTML = '';
+  (r.checklist || []).forEach(item => {
+    const d = document.createElement('div');
+    d.className = 'chkitem';
+    d.onclick = () => toggleCheck(d);
+    d.innerHTML = `<div class="chkbox"></div><div class="chktxt">${escHtml(item)}</div>`;
+    cl.appendChild(d);
+  });
+}
+</script>
+</body>
+</html>
